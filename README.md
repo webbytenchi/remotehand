@@ -217,6 +217,7 @@ The plugin system is built on a simple rule: core owns infrastructure, plugins o
 - **[RemoteHand Toolbox](https://github.com/webbytenchi/remotehand-plugin-toolbox)** — A collection of 12 built-in utilities for passwords, encoding, checksums, JSON, regular expressions, timestamps, network diagnostics, and image conversion. Visit its repository for the source code, documentation, and latest release.
 - **[RemoteHand Target Monitor](https://github.com/webbytenchi/remotehand-plugin-target-monitor)** — Monitor the availability and performance of hosts, network services, and websites with connectivity checks, historical results, and configurable alerts.
 - **[RemoteHand System Monitor](https://github.com/webbytenchi/remotehand-plugin-system-monitor)** — Monitor local CPU, memory, GPU, and disk activity with live metrics, historical trends, and configurable alerts.
+- **[RemoteHand Notes](https://github.com/webbytenchi/remotehand-plugin-notes)** — Organize private sticky notes and checklists with Markdown, labels, pinning, search, and file/image attachments protected by RemoteHand Vault's encrypted storage.
 
 More plugins and extensions are in the works — this is just the beginning of the RemoteHand plugin ecosystem!
 
