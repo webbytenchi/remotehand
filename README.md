@@ -4,6 +4,10 @@ RemoteHand is an open-source, portable remote workstation manager designed for W
 
 RemoteHand V1 is intentionally focused on the workflows needed for day-to-day terminal and file-based remote administration. Later protocols such as RDP, VNC, and X11 remain roadmap items.
 
+## Global Audio Mute (v1.4.1)
+
+Use the speaker button beside Settings to mute or unmute RemoteHand's WebView audio across the main workspace and detached panels. The preference is retained in portable `data/config/global-audio.json` across restarts. Arcade games and monitoring notification sounds respect the host control without changing individual plugin settings or unrelated Windows application audio. See [Global Audio Mute](docs/GLOBAL-AUDIO-MUTE.md) for scope and platform limitations.
+
 ## Generic Plugin API Gateway (v1.4.0)
 
 RemoteHand v1.4.0 introduces a reusable, authenticated **GET-only** gateway for plugin-defined monitoring APIs. Enabled plugins can ship an optional `api.json` descriptor to publish their own routes under `/api/v1/<plugin-path>`, and implement the generic `api.read` IPC method. RemoteHand discovers routes dynamically, so plugins using this v1 contract need no per-plugin Core code changes. The built-in OpenAPI JSON and `/api/docs` explorer list plugin routes automatically and provide inputs for each named path variable (such as `{id}`). Valid parameter values are bounded to ASCII letters, digits, underscore, period and hyphen; raw URLs, query strings, credentials and arbitrary request bodies are not sent to plugins.
@@ -12,7 +16,7 @@ The Core API Server remains opt-in and disabled by default. Its existing bearer-
 
 ## Downloads
 
-Get the latest published release from the [GitHub Releases page](https://github.com/webbytenchi/remotehand/releases/latest). The v1.4.0 release includes the generic read-only Plugin API Gateway, dynamic OpenAPI explorer and path-variable inputs, plus the existing Windows x64 standalone `.exe`, portable `.zip`, and `SHA256SUMS.txt` artifacts. Until v1.4.0 is published, download the latest publicly available version from GitHub Releases. These are portable builds, not an installer.
+Get the latest published release from the [GitHub Releases page](https://github.com/webbytenchi/remotehand/releases/latest). The v1.4.1 update adds Global Audio Mute and development dependency security fixes to the v1.4.0 Plugin API Gateway baseline. Windows x64 releases provide a standalone `.exe`, portable `.zip`, and `SHA256SUMS.txt`. Until v1.4.1 is published, use the latest publicly available release. These are portable builds, not an installer.
 
 A prebuilt Linux release artifact is not currently published. Linux users can review the source-build prerequisites and commands in [Development](#development); Linux release packaging and validation remain to be confirmed.
 
@@ -32,6 +36,7 @@ A prebuilt Linux release artifact is not currently published. Linux users can re
 - Dark, light, and system themes
 - Configurable color scheme, UI font, and terminal appearance
 - Optional startup at user login and system-tray integration
+- Persistent Global Audio Mute across main and detached WebViews
 - Configurable global shortcut to show, focus, or tuck away the existing RemoteHand window
 - Configurable Ctrl+F1 through Ctrl+F12 keyboard shortcuts for core actions and enabled plugin panels
 - Start minimized and minimize-to-tray support

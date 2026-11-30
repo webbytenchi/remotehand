@@ -624,8 +624,28 @@ grid-column: 2;
   opacity: 0.3;
   cursor: default;
 }
-.topbar-actions > .settings-button {
+.topbar-actions > .settings-button,
+.topbar-actions > .global-audio-button {
   flex: 0 0 auto;
+}
+.global-audio-button {
+  display: grid;
+  place-items: center;
+}
+.global-audio-button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+.global-audio-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.global-audio-error {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
 }
 .topbar-button,
 .mini-action {
