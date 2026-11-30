@@ -2,6 +2,7 @@ mod api_gateway;
 mod api_history;
 mod api_server;
 mod global_shortcut;
+mod global_audio;
 mod logging;
 mod native_file_drop;
 mod plugin_runtime;
@@ -327,6 +328,7 @@ pub fn run() {
             }
         }))
         .manage(api_server::ApiServerState::default())
+        .manage(global_audio::AudioMuteState::load())
         .manage(TerminalState::default())
         .manage(plugin_runtime::PluginRuntimeState::default())
         .manage(sftp_native::PersistentSftpState::default())
@@ -339,6 +341,8 @@ pub fn run() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            global_audio::global_audio_status,
+            global_audio::set_global_audio_muted,
             storage::load_settings,
             api_server::api_server_configure,
             api_server::api_server_status,
@@ -495,6 +499,7 @@ pub fn run() {
                     });
                     match builder.build() {
                         Ok(window) => {
+                            global_audio::apply_new_window(&window);
                             if let Err(error) = native_file_drop::install(&window) {
                                 log::warn!(
                                     "Failed to install native file-drop bridge for popout: {error}"
@@ -510,6 +515,7 @@ pub fn run() {
                 })
                 .build()
                 .map_err(std::io::Error::other)?;
+            global_audio::apply_new_window(&main_window);
             native_file_drop::install(&main_window).map_err(std::io::Error::other)?;
 
             // Restore the native main-window geometry before slower startup work

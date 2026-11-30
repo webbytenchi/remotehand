@@ -889,6 +889,34 @@ const [uiContributionLayoutLoaded, setUiContributionLayoutLoaded] = useState(fal
 const [resolvedTheme, setResolvedTheme] = useState<"dark" | "light">("dark");
 const [settingsLoaded, setSettingsLoaded] = useState(() => !isTauri());
 const settingsPersistenceEnabledRef = useRef(true);
+const [audioMuted, setAudioMuted] = useState(false);
+const [audioMuteReady, setAudioMuteReady] = useState(false);
+const [audioMuteBusy, setAudioMuteBusy] = useState(false);
+const [audioMuteError, setAudioMuteError] = useState("");
+useEffect(() => {
+if (!isTauri()) return;
+let active = true;
+void invoke<boolean>("global_audio_status").then((muted) => {
+if (!active) return;
+setAudioMuted(muted);
+setAudioMuteReady(true);
+}).catch((error) => {
+if (active) setAudioMuteError(String(error));
+});
+return () => { active = false; };
+}, []);
+const toggleGlobalAudio = async () => {
+if (!audioMuteReady || audioMuteBusy) return;
+setAudioMuteBusy(true);
+setAudioMuteError("");
+try {
+setAudioMuted(await invoke<boolean>("set_global_audio_muted", { muted: !audioMuted }));
+} catch (error) {
+setAudioMuteError(String(error));
+} finally {
+setAudioMuteBusy(false);
+}
+};
 const [paletteOpen, setPaletteOpen] = useState(false);
 const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true");
 const [paletteQuery, setPaletteQuery] = useState("");
@@ -2462,6 +2490,21 @@ aria-label="Show next top-bar items"
 ›
 </button>
 ) : null}
+<button
+className="topbar-button icon-button global-audio-button"
+type="button"
+disabled={!audioMuteReady || audioMuteBusy}
+aria-label="Mute RemoteHand audio"
+aria-pressed={audioMuted}
+title={audioMuteError ? "Audio mute failed: " + audioMuteError : audioMuted ? "Unmute RemoteHand audio" : "Mute RemoteHand audio"}
+onClick={() => { void toggleGlobalAudio(); }}
+>
+<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+<path d="M11 5 6 9H3v6h3l5 4V5Z" />
+{audioMuted ? <path d="m16 9 6 6m0-6-6 6" /> : <><path d="M15 9a4 4 0 0 1 0 6" /><path d="M18 6a8 8 0 0 1 0 12" /></>}
+</svg>
+</button>
+{audioMuteError ? <span className="global-audio-error" role="alert">{audioMuteError}</span> : null}
 <button
 className="topbar-button icon-button settings-button"
 type="button"

@@ -93,7 +93,7 @@ pub struct RecentActivity {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connection: Option<SavedConnection>,
 }
-fn data_root() -> Result<PathBuf, String> {
+pub(crate) fn data_root() -> Result<PathBuf, String> {
     let executable = env::current_exe().map_err(|error| error.to_string())?;
     let executable_dir = executable
         .parent()

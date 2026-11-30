@@ -1,0 +1,15 @@
+# Global audio mute (v1.4.1 candidate)
+
+Issue #37. A host-owned speaker button beside Settings controls native WebView audio for the main window and all detached windows, including new popouts. Windows uses WebView2 ICoreWebView2_8::SetIsMuted; Linux uses WebKitGTK set_is_muted. Browser preview is not supported. The preference is stored separately in portable data/config/global-audio.json, defaults to unmuted, and is independent of appearance resets. Individual media volume and plugin settings are not rewritten; playback and game/monitor state continue. Failed toggles report an error and attempt rollback.
+
+The inspected Arcade, System Monitor and Target Monitor audio producers use HTML media or Web Audio. Core-level WebView mute covers these paths without plugin changes, subject to live verification. This mechanism does not control arbitrary native audio emitted by a plugin executable, OS notifications, or external programs. Audit further native producers before claiming complete audio coverage; future native producers need an explicit host mute contract. No OS-wide audio changes.
+
+## Acceptance before release
+
+- Compile with cargo check --locked, frontend build/tests, then a Tauri build; run Rust tests if the Windows test harness launches.
+- Toggle with Arcade audio playing, verify silence immediately and sound restoration, both main and popout; create another popout while muted.
+- Test monitor beep and media alert paths, check visual notifications/history continue; verify individual plugin audio options are unchanged.
+- Restart while muted, verify button and audio remain muted. Unmute and restart again. Reset appearance without changing mute.
+- Verify independent Windows application playback remains unchanged. Test Linux build/runtime separately before claiming Linux acceptance.
+
+Do not publish or bump release metadata until operator acceptance and approval.
