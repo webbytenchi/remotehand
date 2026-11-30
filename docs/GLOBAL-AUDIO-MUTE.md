@@ -1,4 +1,4 @@
-# Global audio mute (v1.4.1 candidate)
+# Global audio mute (v1.4.1)
 
 Issue #37. A host-owned speaker button beside Settings controls native WebView audio for the main window and all detached windows, including new popouts. Windows uses WebView2 ICoreWebView2_8::SetIsMuted; Linux uses WebKitGTK set_is_muted. Browser preview is not supported. The preference is stored separately in portable data/config/global-audio.json, defaults to unmuted, and is independent of appearance resets. Individual media volume and plugin settings are not rewritten; playback and game/monitor state continue. Failed toggles report an error and attempt rollback.
 

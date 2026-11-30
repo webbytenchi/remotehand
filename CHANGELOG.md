@@ -2,6 +2,32 @@
 
 All notable changes to RemoteHand are documented here.
 
+## `1.4.1` - 2026-11-30
+
+### Added
+
+- **Global Audio Mute (#37).** A speaker button beside Settings controls RemoteHand's native WebView audio across the main window and detached panels, including game sounds, music and monitoring alerts. The preference persists across application restarts without changing individual plugin volume settings or system-wide audio.
+
+### Improved
+
+- **Development dependency security.** Updated the npm lockfile to address seven reported development-only dependency vulnerabilities (five moderate, two high), including Vite, Vitest, Undici, ESLint and their affected dependencies. The patched install reported zero npm audit findings.
+
+### Fixed
+
+- **New popout mute inheritance.** On Windows, a freshly detached WebView could report itself muted while playing audio. RemoteHand refreshes the native mute transition before revealing the ready popout. The reported Arcade Compute Engine regression was resolved without changing plugin code. Temporary diagnostic polling was removed.
+
+### Compatibility
+
+- Plugin API remains v1; existing plugins require no migration.
+- Mute applies to RemoteHand-owned WebViews, not arbitrary native plugin executable audio, OS notifications or unrelated applications. Linux implementation is present but Linux build/runtime acceptance is pending.
+
+### Verification
+
+- Windows x64 clean feature candidate `b972352`: optimized build and manual acceptance passed, including Arcade audio in main and newly detached windows, repeated detach/redock, restart while muted, no audible leak in the tested popout creation and unrelated Windows application audio unaffected.
+- Monitoring notification silence, frontend 30/30 tests and zero npm audit findings verified during feature development.
+- Rust unit test binary compiled but could not execute due to the existing Windows loader error `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`; Rust tests are not recorded as passed.
+- Versioned branch validation, exact-main build/smoke test, packaging and checksum verification remain required before publication.
+
 ## `1.4.0` - 2026-11-05
 
 ### Added
