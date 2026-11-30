@@ -50,26 +50,33 @@ impl AudioMuteState {
 }
 
 #[cfg(target_os = "windows")]
-fn set_native_mute(webview: PlatformWebview, muted: bool) -> Result<(), String> {
+fn set_native_mute(webview: PlatformWebview, muted: bool, refresh: bool) -> Result<(), String> {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_8;
     use windows::core::Interface;
     // The platform callback runs on the WebView UI thread.
     unsafe {
         let core = webview.controller().CoreWebView2().map_err(|e| e.to_string())?;
         let audio: ICoreWebView2_8 = core.cast().map_err(|e| e.to_string())?;
+        // The new-window handoff can retain IsMuted=true while losing
+        // its effective mute. A redundant true write may be a no-op.
+        // Only refresh at the hidden popout's ready/reveal boundary,
+        // never during routine navigation or normal global toggles.
+        if refresh && muted {
+            audio.SetIsMuted(false).map_err(|e| e.to_string())?;
+        }
         audio.SetIsMuted(muted).map_err(|e| e.to_string())
     }
 }
 
 #[cfg(target_os = "linux")]
-fn set_native_mute(webview: PlatformWebview, muted: bool) -> Result<(), String> {
+fn set_native_mute(webview: PlatformWebview, muted: bool, _refresh: bool) -> Result<(), String> {
     use webkit2gtk::prelude::WebViewExt;
     webview.inner().set_is_muted(muted);
     Ok(())
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-fn set_native_mute(_webview: PlatformWebview, _muted: bool) -> Result<(), String> {
+fn set_native_mute(_webview: PlatformWebview, _muted: bool, _refresh: bool) -> Result<(), String> {
     Err("Global audio mute is not supported on this platform".into())
 }
 
@@ -130,14 +137,14 @@ pub fn trace_popout_audio(app: AppHandle, popout_label: String) {
 
 // Read the latest shared state inside the UI callback, including for a popout
 // created while a toggle is in flight.
-fn queue_apply(window: &WebviewWindow) -> Result<oneshot::Receiver<Result<(), String>>, String> {
+fn queue_apply(window: &WebviewWindow, refresh: bool) -> Result<oneshot::Receiver<Result<(), String>>, String> {
     let app = window.app_handle().clone();
     let label = window.label().to_string();
     let (tx, rx) = oneshot::channel();
     window.with_webview(move |webview| {
         let muted = app.state::<AudioMuteState>().muted();
-        let result = set_native_mute(webview, muted);
-        log::info!("AUDIO_TRACE apply window={label} desired={muted} success={}", result.is_ok());
+        let result = set_native_mute(webview, muted, refresh);
+        log::info!("AUDIO_TRACE apply window={label} desired={muted} refresh={refresh} success={}", result.is_ok());
         if let Err(error) = &result {
             log::warn!("Global audio mute failed for {label}: {error}");
         }
@@ -147,7 +154,7 @@ fn queue_apply(window: &WebviewWindow) -> Result<oneshot::Receiver<Result<(), St
 }
 
 pub fn apply_new_window(window: &WebviewWindow) {
-    if let Err(error) = queue_apply(window) {
+    if let Err(error) = queue_apply(window, false) {
         log::warn!("Failed to initialize global audio for {}: {error}", window.label());
     }
 }
@@ -156,7 +163,7 @@ pub fn apply_new_window(window: &WebviewWindow) {
 // lose its initial native mute setting during adoption/navigation. Reapply
 // after the panel is ready, and wait for the UI callback before revealing it.
 pub async fn apply_ready_window(window: &WebviewWindow) -> Result<(), String> {
-    let rx = queue_apply(window)?;
+    let rx = queue_apply(window, true)?;
     await_apply(rx).await
 }
 
@@ -172,7 +179,7 @@ async fn apply_all(app: &AppHandle) -> Result<(), String> {
     let mut first_error = None;
     let mut pending = Vec::new();
     for (label, window) in app.webview_windows() {
-        match queue_apply(&window) {
+        match queue_apply(&window, false) {
             Ok(rx) => pending.push((label, rx)),
             Err(error) => {
                 if app.get_webview_window(&label).is_some() {
