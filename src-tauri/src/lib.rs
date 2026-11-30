@@ -247,7 +247,7 @@ fn finish_drag_target_window(app: tauri::AppHandle, label: String) -> Result<(),
 }
 
 #[tauri::command]
-fn show_pending_popout(app: tauri::AppHandle, focus: bool) -> Result<(), String> {
+async fn show_pending_popout(app: tauri::AppHandle, focus: bool) -> Result<(), String> {
     let mut popouts: Vec<_> = app
         .webview_windows()
         .into_iter()
@@ -261,6 +261,11 @@ fn show_pending_popout(app: tauri::AppHandle, focus: bool) -> Result<(), String>
     });
     for (_, popout) in popouts.into_iter().rev() {
         if !popout.is_visible().map_err(|error| error.to_string())? {
+            // Dockview has finished preparing the panel. Reapply native mute
+            // after the new-window handoff, before the user can interact.
+            // Only enforce this on platforms supporting native mute.
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
+            global_audio::apply_ready_window(&popout).await?;
             popout.show().map_err(|error| error.to_string())?;
             if focus {
                 popout.set_focus().map_err(|error| error.to_string())?;
@@ -443,6 +448,13 @@ pub fn run() {
             startup_tray::handle_plugin_tray_event(app, event);
         })
         .on_page_load(move |webview, payload| {
+            if payload.event() == PageLoadEvent::Finished
+                && (webview.label() == "main" || webview.label().starts_with("panel-popout-"))
+            {
+                if let Some(window) = webview.app_handle().get_webview_window(webview.label()) {
+                    global_audio::apply_new_window(&window);
+                }
+            }
             if webview.label() == "main" && payload.event() == PageLoadEvent::Finished {
                 load_page_loaded.store(true, Ordering::Release);
                 if load_window_restored.load(Ordering::Acquire) && !start_hidden {

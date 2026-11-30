@@ -96,6 +96,22 @@ pub fn apply_new_window(window: &WebviewWindow) {
     }
 }
 
+// The about:blank WebView used for Dockview's new-window handoff can
+// lose its initial native mute setting during adoption/navigation. Reapply
+// after the panel is ready, and wait for the UI callback before revealing it.
+pub async fn apply_ready_window(window: &WebviewWindow) -> Result<(), String> {
+    let rx = queue_apply(window)?;
+    await_apply(rx).await
+}
+
+async fn await_apply(rx: oneshot::Receiver<Result<(), String>>) -> Result<(), String> {
+    match tokio::time::timeout(Duration::from_secs(5), rx).await {
+        Ok(Ok(result)) => result,
+        Ok(Err(_)) => Err("WebView audio callback was cancelled".into()),
+        Err(_) => Err("WebView audio callback timed out".into()),
+    }
+}
+
 async fn apply_all(app: &AppHandle) -> Result<(), String> {
     let mut first_error = None;
     let mut pending = Vec::new();
@@ -110,11 +126,7 @@ async fn apply_all(app: &AppHandle) -> Result<(), String> {
         }
     }
     for (label, rx) in pending {
-        let result = match tokio::time::timeout(Duration::from_secs(5), rx).await {
-            Ok(Ok(result)) => result,
-            Ok(Err(_)) => Err("WebView audio callback was cancelled".into()),
-            Err(_) => Err("WebView audio callback timed out".into()),
-        };
+        let result = await_apply(rx).await;
         if let Err(error) = result {
             // A popout closed during the toggle no longer has audio to mute.
             if app.get_webview_window(&label).is_some() {
