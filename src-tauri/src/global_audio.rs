@@ -80,61 +80,6 @@ fn set_native_mute(_webview: PlatformWebview, _muted: bool, _refresh: bool) -> R
     Err("Global audio mute is not supported on this platform".into())
 }
 
-// Temporary diagnostic: inspect the native flag and playback state without
-// changing either. Sample only for a bounded interval after popout reveal.
-#[cfg(target_os = "windows")]
-fn native_audio_snapshot(webview: PlatformWebview) -> Result<(bool, bool), String> {
-    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_8;
-    use windows::core::Interface;
-    unsafe {
-        let core = webview.controller().CoreWebView2().map_err(|e| e.to_string())?;
-        let audio: ICoreWebView2_8 = core.cast().map_err(|e| e.to_string())?;
-        let mut muted = Default::default();
-        let mut playing = Default::default();
-        audio.IsMuted(&mut muted).map_err(|e| e.to_string())?;
-        audio.IsDocumentPlayingAudio(&mut playing).map_err(|e| e.to_string())?;
-        Ok((muted.as_bool(), playing.as_bool()))
-    }
-}
-
-#[cfg(target_os = "windows")]
-pub fn trace_popout_audio(app: AppHandle, popout_label: String) {
-    tauri::async_runtime::spawn(async move {
-        let mut previous = std::collections::HashMap::new();
-        log::info!("AUDIO_TRACE start popout={popout_label}");
-        for _ in 0..120 {
-            if app.get_webview_window(&popout_label).is_none() {
-                break;
-            }
-            for (label, window) in app.webview_windows() {
-                let (tx, rx) = oneshot::channel();
-                let state_app = app.clone();
-                if let Err(error) = window.with_webview(move |webview| {
-                    let desired = state_app.state::<AudioMuteState>().muted();
-                    let snapshot = native_audio_snapshot(webview)
-                        .map(|(muted, playing)| (desired, muted, playing));
-                    let _ = tx.send(snapshot);
-                }) {
-                    log::warn!("AUDIO_TRACE callback error window={label}: {error}");
-                    continue;
-                }
-                match tokio::time::timeout(Duration::from_secs(2), rx).await {
-                    Ok(Ok(Ok(snapshot))) => {
-                        if previous.insert(label.clone(), snapshot) != Some(snapshot) {
-                            let (desired, muted, playing) = snapshot;
-                            log::info!("AUDIO_TRACE window={label} desired={desired} native_muted={muted} playing={playing}");
-                        }
-                    }
-                    Ok(Ok(Err(error))) => log::warn!("AUDIO_TRACE read error window={label}: {error}"),
-                    _ => log::warn!("AUDIO_TRACE callback unavailable window={label}"),
-                }
-            }
-            tokio::time::sleep(Duration::from_millis(500)).await;
-        }
-        log::info!("AUDIO_TRACE end popout={popout_label}");
-    });
-}
-
 // Read the latest shared state inside the UI callback, including for a popout
 // created while a toggle is in flight.
 fn queue_apply(window: &WebviewWindow, refresh: bool) -> Result<oneshot::Receiver<Result<(), String>>, String> {
@@ -144,7 +89,6 @@ fn queue_apply(window: &WebviewWindow, refresh: bool) -> Result<oneshot::Receive
     window.with_webview(move |webview| {
         let muted = app.state::<AudioMuteState>().muted();
         let result = set_native_mute(webview, muted, refresh);
-        log::info!("AUDIO_TRACE apply window={label} desired={muted} refresh={refresh} success={}", result.is_ok());
         if let Err(error) = &result {
             log::warn!("Global audio mute failed for {label}: {error}");
         }

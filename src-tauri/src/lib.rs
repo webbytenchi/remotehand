@@ -267,8 +267,6 @@ async fn show_pending_popout(app: tauri::AppHandle, focus: bool) -> Result<(), S
             #[cfg(any(target_os = "windows", target_os = "linux"))]
             global_audio::apply_ready_window(&popout).await?;
             popout.show().map_err(|error| error.to_string())?;
-            #[cfg(target_os = "windows")]
-            global_audio::trace_popout_audio(app.clone(), popout.label().to_string());
             if focus {
                 popout.set_focus().map_err(|error| error.to_string())?;
             }
